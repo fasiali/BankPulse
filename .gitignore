@@ -28,3 +28,20 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### Maven ###
+target/
+
+### IntelliJ Configuration ###
+.idea/
+*.iml
+
+### Compiled Java Files ###
+*.class
+
+### Environment Variables ###
+.env
+.env.local
+
+### Log Files ###
+*.log
