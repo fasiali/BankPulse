@@ -1,18 +1,19 @@
-# BankPulse – Banking & Transaction Management System
+# BankPulse – Enterprise Banking & Transaction Management System
 
-BankPulse is a Java-based banking backend application built using Spring Boot, Spring Data JPA and H2 Database. It provides REST APIs for account management, deposits, withdrawals, fund transfers and transaction history.
+BankPulse is a Java-based banking backend built with Spring Boot. It provides REST APIs for account management, deposits, withdrawals, fund transfers, balance enquiries and transaction history.
 
 ## Features
 
-- Create and retrieve bank accounts
-- Deposit and withdraw money
+- Bank account creation and management
+- Deposits and withdrawals
 - Account-to-account fund transfers
 - Automatic transaction history tracking
-- Input validation and insufficient balance handling
-- Global exception handling with appropriate HTTP status codes
-- Transaction management using `@Transactional`
-- Relational database integration using JPA and Hibernate
-- Request and response DTOs
+- Transaction management using @Transactional
+- Request validation using Jakarta Bean Validation
+- Custom exceptions and centralized error handling
+- API key authentication using a servlet filter
+- Interactive API documentation using Swagger UI
+- Automated service-layer testing with JUnit and Mockito
 
 ## Tech Stack
 
@@ -21,96 +22,173 @@ BankPulse is a Java-based banking backend application built using Spring Boot, S
 - Spring Data JPA
 - Hibernate
 - H2 Database
-- REST APIs
+- Jakarta Bean Validation
+- Springdoc OpenAPI and Swagger UI
+- JUnit and Mockito
 - Maven
 - Postman
 - Git and GitHub
 
 ## System Architecture
 
-Client → REST Controller → Service Layer → Repository Layer → H2 Database
+Client → API Key Filter → REST Controller → Service Layer → Repository Layer → H2 Database
 
-The application follows a layered architecture that separates API handling, business logic and database operations.
+The application follows a layered architecture that separates authentication, request handling, business logic and database operations.
 
-## API Endpoints
+## REST API Endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | /accounts | Create an account |
 | GET | /accounts | Retrieve all accounts |
-| GET | /accounts/{id} | Retrieve an account |
+| GET | /accounts/{id} | Retrieve account details |
+| GET | /accounts/{id}/balance | Retrieve account balance |
 | POST | /accounts/{id}/deposit | Deposit money |
 | POST | /accounts/{id}/withdraw | Withdraw money |
 | POST | /accounts/{id}/transfer | Transfer funds |
 | GET | /accounts/{id}/transactions | Retrieve transaction history |
 
+## Example API Requests
+
+All account endpoints require the X-API-KEY request header.
+
+### Create Account
+
+POST /accounts
+
+```json
+{
+    "holderName": "Rahul"
+}
+```
+
+### Deposit Money
+
+POST /accounts/1/deposit
+
+```json
+{
+    "amount": 5000
+}
+```
+
+### Withdraw Money
+
+POST /accounts/1/withdraw
+
+```json
+{
+    "amount": 500
+}
+```
+
+### Transfer Funds
+
+POST /accounts/1/transfer
+
+```json
+{
+    "toAccountId": 2,
+    "amount": 1000
+}
+```
+
+Both accounts must exist, and the sender must have sufficient funds.
+
+### Retrieve All Accounts
+
+GET /accounts
+
+### Retrieve Account Details
+
+GET /accounts/1
+
+### Retrieve Balance
+
+GET /accounts/1/balance
+
+### Retrieve Transaction History
+
+GET /accounts/1/transactions
+
+GET requests do not require a request body. Replace the example account IDs with actual generated IDs.
+
+## HTTP Status Codes
+
+| Status | Description |
+|---|---|
+| 200 OK | Successful operation |
+| 201 Created | Account created |
+| 400 Bad Request | Invalid input or insufficient funds |
+| 401 Unauthorized | Invalid or missing API key |
+| 404 Not Found | Account does not exist |
+
+Example validation error:
+
+```json
+{
+    "status": 400,
+    "error": "Validation failed",
+    "errors": {
+        "amount": "Amount must be greater than zero"
+    }
+}
+```
+
 ## Database Design
 
-**Accounts Table**
-- ID (Primary Key)
-- Holder Name
+### Accounts
+
+- ID — Primary key
+- Holder name
 - Balance
 
-**Transactions Table**
-- ID (Primary Key)
+### Transactions
+
+- ID — Primary key
+- Transaction type
 - Amount
-- Transaction Type
 - Timestamp
-- Account ID (Foreign Key)
+- Account ID — Foreign key
 
-The entities follow a one-to-many relationship between accounts and transactions.
+An account can have multiple transaction records.
 
-## Transaction Types
+Supported transaction types:
 
 - DEPOSIT
 - WITHDRAWAL
 - TRANSFER_IN
 - TRANSFER_OUT
 
-## Project Evolution
+## Getting Started
 
-### Week 1 — Core Java
-Implemented a console-based banking application using OOP, collections and input validation.
+### Prerequisites
 
-### Week 2 — Transaction History and File Storage
-Added transaction tracking, timestamps and file-based data persistence.
+- Java 21
+- Git
+- Maven or the included Maven wrapper
 
-### Week 3 — Spring Boot REST API
-Migrated the application to a Spring Boot backend with REST APIs, JPA, H2, DTOs and global exception handling. Implemented transactional account-to-account fund transfers as an additional feature.
+### Clone the Repository
 
-## How to Run
+```bash
+git clone https://github.com/fasiali/BankPulse.git
+cd BankPulse
+```
 
-1. Clone the repository.
-2. Ensure Java 21 is installed.
-3. Open the project in IntelliJ IDEA.
-4. Run the following Maven command:
+### Configure API Authentication
 
-`mvn spring-boot:run`
+Set the BANKPULSE_API_KEY environment variable before starting the application.
 
-Alternatively, on Windows:
+Windows PowerShell:
 
-`.\mvnw.cmd spring-boot:run`
+```powershell
+$env:BANKPULSE_API_KEY = "your-local-api-key"
+```
 
-Application URL: http://localhost:8080
+Linux or macOS:
 
-### H2 Console
+```bash
+export BANKPULSE_API_KEY="your-local-api-key"
+```
 
-- URL: http://localhost:8080/h2-console
-- JDBC URL: `jdbc:h2:mem:bankpulse`
-- Username: `sa`
-- Password: Leave empty
-
-## Testing
-
-All seven REST endpoints were manually tested using Postman, including invalid amounts, insufficient balances, nonexistent accounts and self-transfers.
-
-## Current Limitations
-
-- In-memory database storage
-- Double-based monetary calculations
-- No authentication or authorization
-- No explicit concurrency protection
-
-## Internship
-
-Developed as part of the Java / Spring Boot Virtual Internship at SkillMe.
+Send this

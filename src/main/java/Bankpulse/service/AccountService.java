@@ -7,9 +7,10 @@ import Bankpulse.repository.AccountRepository;
 import Bankpulse.repository.TransactionRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import Bankpulse.exception.AccountNotFoundException;
+import Bankpulse.exception.InsufficientFundsException;
 
 import java.util.List;
-import java.util.NoSuchElementException;
 
 @Service
 public class AccountService {
@@ -48,8 +49,7 @@ public class AccountService {
 
         return accountRepository.findById(id)
                 .orElseThrow(() ->
-                        new NoSuchElementException(
-                                "Account not found"));
+                        new AccountNotFoundException("Account with ID " + id + " not found"));
     }
 
     // Deposit money
@@ -82,8 +82,7 @@ public class AccountService {
         validateAmount(amount);
 
         if (amount > account.getBalance()) {
-            throw new IllegalArgumentException(
-                    "Insufficient balance");
+            throw new InsufficientFundsException("Insufficient balance");
         }
 
         account.setBalance(account.getBalance() - amount);
@@ -135,8 +134,7 @@ public class AccountService {
         Account receiver = getAccountById(toId);
 
         if (amount > sender.getBalance()) {
-            throw new IllegalArgumentException(
-                    "Insufficient balance");
+            throw new InsufficientFundsException("Insufficient balance");
         }
 
         // Update balances
@@ -165,5 +163,12 @@ public class AccountService {
         transactionRepository.save(incoming);
 
         return sender;
+    }
+
+    public double getBalance(Long id) {
+
+        Account account = getAccountById(id);
+
+        return account.getBalance();
     }
 }
