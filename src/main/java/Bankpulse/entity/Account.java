@@ -3,6 +3,7 @@ package Bankpulse.entity;
 import java.util.ArrayList;
 import java.util.List;
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "accounts")
@@ -15,12 +16,13 @@ public class Account {
     @Column(nullable = false)
     private String holderName;
 
-    private double balance;
+    @Column(precision = 19, scale = 2, nullable = false)
+    private BigDecimal balance;
 
     public Account() {
     }
 
-    public Account(String holderName, double balance) {
+    public Account(String holderName, BigDecimal balance) {
         this.holderName = holderName;
         this.balance = balance;
     }
@@ -37,11 +39,11 @@ public class Account {
         this.holderName = holderName;
     }
 
-    public double getBalance() {
+    public BigDecimal getBalance() {
         return balance;
     }
 
-    public void setBalance(double balance) {
+    public void setBalance(BigDecimal balance) {
         this.balance = balance;
     }
 

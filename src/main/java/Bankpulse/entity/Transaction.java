@@ -2,6 +2,7 @@ package Bankpulse.entity;
 
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 @Entity
 @Table(name = "transactions")
@@ -14,7 +15,8 @@ public class Transaction {
     @Enumerated(EnumType.STRING)
     private TransactionType type;
 
-    private double amount;
+    @Column(precision = 19, scale = 2, nullable = false)
+    private BigDecimal amount;
 
     private LocalDateTime timestamp;
 
@@ -25,14 +27,15 @@ public class Transaction {
     public Transaction() {
     }
 
-    public Transaction(TransactionType type, double amount,
+    public Transaction(TransactionType type,
+                       BigDecimal amount,
                        Account account) {
+
         this.type = type;
         this.amount = amount;
         this.account = account;
         this.timestamp = LocalDateTime.now();
     }
-
     public Long getId() {
         return id;
     }
@@ -41,7 +44,7 @@ public class Transaction {
         return type;
     }
 
-    public double getAmount() {
+    public BigDecimal getAmount() {
         return amount;
     }
 

@@ -3,17 +3,22 @@ package Bankpulse.service;
 import Bankpulse.entity.Account;
 import Bankpulse.entity.Transaction;
 import Bankpulse.entity.TransactionType;
-import Bankpulse.repository.AccountRepository;
-import Bankpulse.repository.TransactionRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import Bankpulse.exception.AccountNotFoundException;
 import Bankpulse.exception.InsufficientFundsException;
+import Bankpulse.repository.AccountRepository;
+import Bankpulse.repository.TransactionRepository;
 
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
 public class AccountService {
+
+    private static final BigDecimal MAX_BALANCE =
+            new BigDecimal("99999999999999999.99");
 
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
@@ -34,7 +39,9 @@ public class AccountService {
                     "Holder name cannot be empty");
         }
 
-        Account account = new Account(holderName, 0.0);
+        Account account = new Account(
+                holderName, BigDecimal.ZERO
+        );
 
         return accountRepository.save(account);
     }
@@ -49,18 +56,24 @@ public class AccountService {
 
         return accountRepository.findById(id)
                 .orElseThrow(() ->
-                        new AccountNotFoundException("Account with ID " + id + " not found"));
+                        new AccountNotFoundException(
+                                "Account with ID " + id + " not found"));
     }
 
-    // Deposit money
+    // Deposit
     @Transactional
-    public Account deposit(Long id, double amount) {
+    public Account deposit(Long id, BigDecimal amount) {
 
         Account account = getAccountById(id);
 
         validateAmount(amount);
 
-        account.setBalance(account.getBalance() + amount);
+        BigDecimal newBalance =
+                account.getBalance().add(amount);
+
+        validateBalance(newBalance);
+
+        account.setBalance(newBalance);
 
         Transaction transaction = new Transaction(
                 TransactionType.DEPOSIT,
@@ -73,19 +86,22 @@ public class AccountService {
         return accountRepository.save(account);
     }
 
-    // Withdraw money
+    // Withdraw
     @Transactional
-    public Account withdraw(Long id, double amount) {
+    public Account withdraw(Long id, BigDecimal amount) {
 
         Account account = getAccountById(id);
 
         validateAmount(amount);
 
-        if (amount > account.getBalance()) {
-            throw new InsufficientFundsException("Insufficient balance");
+        if (amount.compareTo(account.getBalance()) > 0) {
+            throw new InsufficientFundsException(
+                    "Insufficient balance");
         }
 
-        account.setBalance(account.getBalance() - amount);
+        account.setBalance(
+                account.getBalance().subtract(amount)
+        );
 
         Transaction transaction = new Transaction(
                 TransactionType.WITHDRAWAL,
@@ -98,25 +114,12 @@ public class AccountService {
         return accountRepository.save(account);
     }
 
-    // Get transaction history
-    public List<Transaction> getTransactions(Long id) {
-
-        getAccountById(id);
-
-        return transactionRepository.findByAccount_Id(id);
-    }
-
-    // Validate transaction amount
-    private void validateAmount(double amount) {
-
-        if (!Double.isFinite(amount) || amount <= 0) {
-            throw new IllegalArgumentException(
-                    "Amount must be positive and finite");
-        }
-    }
-
+    // Transfer funds
     @Transactional
-    public Account transfer(Long fromId, Long toId, double amount) {
+    public Account transfer(
+            Long fromId,
+            Long toId,
+            BigDecimal amount) {
 
         validateAmount(amount);
 
@@ -133,26 +136,31 @@ public class AccountService {
         Account sender = getAccountById(fromId);
         Account receiver = getAccountById(toId);
 
-        if (amount > sender.getBalance()) {
-            throw new InsufficientFundsException("Insufficient balance");
+        if (amount.compareTo(sender.getBalance()) > 0) {
+            throw new InsufficientFundsException(
+                    "Insufficient balance");
         }
 
-        // Update balances
-        sender.setBalance(sender.getBalance() - amount);
-        receiver.setBalance(receiver.getBalance() + amount);
+        BigDecimal receiverBalance =
+                receiver.getBalance().add(amount);
 
-        // Save both accounts
+        validateBalance(receiverBalance);
+
+        sender.setBalance(
+                sender.getBalance().subtract(amount)
+        );
+
+        receiver.setBalance(receiverBalance);
+
         accountRepository.save(sender);
         accountRepository.save(receiver);
 
-        // Record sender's transaction
         Transaction outgoing = new Transaction(
                 TransactionType.TRANSFER_OUT,
                 amount,
                 sender
         );
 
-        // Record receiver's transaction
         Transaction incoming = new Transaction(
                 TransactionType.TRANSFER_IN,
                 amount,
@@ -165,10 +173,49 @@ public class AccountService {
         return sender;
     }
 
-    public double getBalance(Long id) {
+    // Retrieve transaction history
+    public List<Transaction> getTransactions(Long id) {
+
+        getAccountById(id);
+
+        return transactionRepository.findByAccount_Id(id);
+    }
+
+    // Retrieve balance
+    public BigDecimal getBalance(Long id) {
 
         Account account = getAccountById(id);
 
         return account.getBalance();
+    }
+
+    // Validate amount
+    private void validateAmount(BigDecimal amount) {
+
+        if (amount == null ||
+                amount.compareTo(BigDecimal.ZERO) <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Amount must be greater than zero");
+        }
+
+        if (amount.scale() > 2) {
+            throw new IllegalArgumentException(
+                    "Amount cannot have more than 2 decimal places");
+        }
+
+        if (amount.compareTo(MAX_BALANCE) > 0) {
+            throw new IllegalArgumentException(
+                    "Amount exceeds the allowed limit");
+        }
+    }
+
+    // Validate maximum balance
+    private void validateBalance(BigDecimal balance) {
+
+        if (balance.compareTo(MAX_BALANCE) > 0) {
+            throw new IllegalArgumentException(
+                    "Balance exceeds the allowed limit");
+        }
     }
 }

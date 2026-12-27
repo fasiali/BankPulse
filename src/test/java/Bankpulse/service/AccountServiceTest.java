@@ -2,16 +2,18 @@ package Bankpulse.service;
 
 import Bankpulse.entity.Account;
 import Bankpulse.entity.Transaction;
-import Bankpulse.repository.AccountRepository;
-import Bankpulse.repository.TransactionRepository;
 import Bankpulse.exception.AccountNotFoundException;
 import Bankpulse.exception.InsufficientFundsException;
+import Bankpulse.repository.AccountRepository;
+import Bankpulse.repository.TransactionRepository;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,11 +31,12 @@ public class AccountServiceTest {
     @InjectMocks
     private AccountService accountService;
 
+    // Test 1: Successful deposit
     @Test
     void testSuccessfulDeposit() {
 
-        // Arrange
-        Account account = new Account("Rahul", 1000.0);
+        Account account = new Account(
+                "Rahul", new BigDecimal("1000.00"));
 
         when(accountRepository.findById(1L))
                 .thenReturn(Optional.of(account));
@@ -41,21 +44,23 @@ public class AccountServiceTest {
         when(accountRepository.save(account))
                 .thenReturn(account);
 
-        // Act
-        Account result = accountService.deposit(1L, 500.0);
+        Account result = accountService.deposit(
+                1L, new BigDecimal("500.00"));
 
-        // Assert
-        assertEquals(1500.0, result.getBalance(), 0.001);
+        assertEquals(
+                0, new BigDecimal("1500.00")
+                        .compareTo(result.getBalance()));
 
         verify(accountRepository).save(account);
         verify(transactionRepository).save(any(Transaction.class));
     }
 
+    // Test 2: Successful withdrawal
     @Test
     void testSuccessfulWithdrawal() {
 
-        // Arrange
-        Account account = new Account("Rahul", 1000.0);
+        Account account = new Account(
+                "Rahul", new BigDecimal("1000.00"));
 
         when(accountRepository.findById(1L))
                 .thenReturn(Optional.of(account));
@@ -63,60 +68,71 @@ public class AccountServiceTest {
         when(accountRepository.save(account))
                 .thenReturn(account);
 
-        // Act
-        Account result = accountService.withdraw(1L, 300.0);
+        Account result = accountService.withdraw(
+                1L, new BigDecimal("300.00"));
 
-        // Assert
-        assertEquals(700.0, result.getBalance(), 0.001);
+        assertEquals(
+                0, new BigDecimal("700.00")
+                        .compareTo(result.getBalance()));
 
         verify(accountRepository).save(account);
         verify(transactionRepository).save(any(Transaction.class));
     }
 
+    // Test 3: Insufficient funds
     @Test
     void testInsufficientFunds() {
 
-        // Arrange
-        Account account = new Account("Rahul", 1000.0);
+        Account account = new Account(
+                "Rahul", new BigDecimal("1000.00"));
 
         when(accountRepository.findById(1L))
                 .thenReturn(Optional.of(account));
 
-        // Act and Assert
         assertThrows(
                 InsufficientFundsException.class,
-                () -> accountService.withdraw(1L, 2000.0)
-        );
+                () -> accountService.withdraw(
+                        1L, new BigDecimal("2000.00")));
 
-        assertEquals(1000.0, account.getBalance(), 0.001);
+        assertEquals(
+                0, new BigDecimal("1000.00")
+                        .compareTo(account.getBalance()));
 
-        verify(accountRepository, never()).save(any(Account.class));
-        verify(transactionRepository, never()).save(any(Transaction.class));
+        verify(accountRepository, never())
+                .save(any(Account.class));
+
+        verify(transactionRepository, never())
+                .save(any(Transaction.class));
     }
 
+    // Test 4: Missing account
     @Test
     void testDepositToMissingAccount() {
 
-        // Arrange
         when(accountRepository.findById(999L))
                 .thenReturn(Optional.empty());
 
-        // Act and Assert
         assertThrows(
                 AccountNotFoundException.class,
-                () -> accountService.deposit(999L, 500.0)
-        );
+                () -> accountService.deposit(
+                        999L, new BigDecimal("500.00")));
 
-        verify(accountRepository, never()).save(any(Account.class));
-        verify(transactionRepository, never()).save(any(Transaction.class));
+        verify(accountRepository, never())
+                .save(any(Account.class));
+
+        verify(transactionRepository, never())
+                .save(any(Transaction.class));
     }
 
+    // Test 5: Successful transfer
     @Test
     void testSuccessfulTransfer() {
 
-        // Arrange
-        Account sender = new Account("Rahul", 5000.0);
-        Account receiver = new Account("Ravi", 2000.0);
+        Account sender = new Account(
+                "Rahul", new BigDecimal("5000.00"));
+
+        Account receiver = new Account(
+                "Ravi", new BigDecimal("2000.00"));
 
         when(accountRepository.findById(1L))
                 .thenReturn(Optional.of(sender));
@@ -124,12 +140,16 @@ public class AccountServiceTest {
         when(accountRepository.findById(2L))
                 .thenReturn(Optional.of(receiver));
 
-        // Act
-        accountService.transfer(1L, 2L, 1000.0);
+        accountService.transfer(
+                1L, 2L, new BigDecimal("1000.00"));
 
-        // Assert
-        assertEquals(4000.0, sender.getBalance(), 0.001);
-        assertEquals(3000.0, receiver.getBalance(), 0.001);
+        assertEquals(
+                0, new BigDecimal("4000.00")
+                        .compareTo(sender.getBalance()));
+
+        assertEquals(
+                0, new BigDecimal("3000.00")
+                        .compareTo(receiver.getBalance()));
 
         verify(accountRepository).save(sender);
         verify(accountRepository).save(receiver);
@@ -138,42 +158,97 @@ public class AccountServiceTest {
                 .save(any(Transaction.class));
     }
 
+    // Test 6: Negative deposit
     @Test
     void testNegativeDeposit() {
 
-        // Arrange
-        Account account = new Account("Rahul", 1000.0);
+        Account account = new Account(
+                "Rahul", new BigDecimal("1000.00"));
 
         when(accountRepository.findById(1L))
                 .thenReturn(Optional.of(account));
 
-        // Act and Assert
         assertThrows(
                 IllegalArgumentException.class,
-                () -> accountService.deposit(1L, -500.0)
-        );
+                () -> accountService.deposit(
+                        1L, new BigDecimal("-500.00")));
 
-        assertEquals(1000.0, account.getBalance(), 0.001);
+        assertEquals(
+                0, new BigDecimal("1000.00")
+                        .compareTo(account.getBalance()));
 
-        verify(accountRepository, never()).save(any(Account.class));
-        verify(transactionRepository, never()).save(any(Transaction.class));
+        verify(accountRepository, never())
+                .save(any(Account.class));
+
+        verify(transactionRepository, never())
+                .save(any(Transaction.class));
     }
 
+    // Test 7: Retrieve balance
     @Test
     void testGetBalance() {
 
-        // Arrange
-        Account account = new Account("Rahul", 2500.0);
+        Account account = new Account(
+                "Rahul", new BigDecimal("2500.00"));
 
         when(accountRepository.findById(1L))
                 .thenReturn(Optional.of(account));
 
-        // Act
-        double balance = accountService.getBalance(1L);
+        BigDecimal balance = accountService.getBalance(1L);
 
-        // Assert
-        assertEquals(2500.0, balance, 0.001);
+        assertEquals(
+                0, new BigDecimal("2500.00")
+                        .compareTo(balance));
 
         verify(accountRepository).findById(1L);
+    }
+
+    // Test 8: Decimal precision
+    @Test
+    void testDecimalPrecision() {
+
+        Account account = new Account(
+                "Rahul", new BigDecimal("0.10"));
+
+        when(accountRepository.findById(1L))
+                .thenReturn(Optional.of(account));
+
+        when(accountRepository.save(account))
+                .thenReturn(account);
+
+        Account result = accountService.deposit(
+                1L, new BigDecimal("0.20"));
+
+        assertEquals(
+                0, new BigDecimal("0.30")
+                        .compareTo(result.getBalance()));
+
+        verify(transactionRepository).save(any(Transaction.class));
+    }
+
+    // Test 9: Excessive decimal places
+    @Test
+    void testInvalidDecimalPlaces() {
+
+        Account account = new Account(
+                "Rahul", new BigDecimal("1000.00"));
+
+        when(accountRepository.findById(1L))
+                .thenReturn(Optional.of(account));
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> accountService.deposit(
+                        1L, new BigDecimal("500.256")));
+
+        assertEquals(
+                0, new BigDecimal("1000.00")
+                        .compareTo(account.getBalance()));
+
+        verify(accountRepository, never())
+                .save(any(Account.class));
+
+        verify(transactionRepository, never())
+                .save(any(Transaction.class));
     }
 }

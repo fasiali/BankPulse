@@ -1,11 +1,12 @@
 package Bankpulse.dto;
 
 import Bankpulse.entity.Account;
+import java.math.BigDecimal;
 
 public record AccountResponse(
         Long id,
         String holderName,
-        double balance
+        BigDecimal balance
 ) {
     public AccountResponse(Account account) {
         this(
